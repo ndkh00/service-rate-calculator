@@ -1,0 +1,1466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Service Rate Calculator</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Layout: single-column stack of cards, max 760px, generous card padding.
+     Numbers run in a mono face for a ledger/calculator feel; the accent is a
+     deep marine teal rather than generic SaaS blue or purple. */
+  :root{
+    --bg:#F3F6F7;
+    --surface:#FFFFFF;
+    --border:#DAE2E4;
+    --text:#132226;
+    --muted:#5C7178;
+    --accent:#0E6E75;
+    --accent-ink:#FFFFFF;
+    --highlight-bg:#FBF3E3;
+    --highlight-border:#E3C98B;
+    --danger:#B3422F;
+    --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --font-mono:"JetBrains Mono","SFMono-Regular",Consolas,monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0F1A1C;
+      --surface:#16292C;
+      --border:#223B3F;
+      --text:#E7F0F1;
+      --muted:#8FA7AC;
+      --accent:#4FC2C9;
+      --accent-ink:#06282B;
+      --highlight-bg:#2A2314;
+      --highlight-border:#5B4A21;
+      --danger:#E08870;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0F1A1C;
+    --surface:#16292C;
+    --border:#223B3F;
+    --text:#E7F0F1;
+    --muted:#8FA7AC;
+    --accent:#4FC2C9;
+    --accent-ink:#06282B;
+    --highlight-bg:#2A2314;
+    --highlight-border:#5B4A21;
+    --danger:#E08870;
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    margin:0;
+    padding-block:28px 72px;
+    padding-left:max(16px, env(safe-area-inset-left,0px));
+    padding-right:max(16px, env(safe-area-inset-right,0px));
+  }
+  .wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px;}
+
+  .masthead{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px 16px;
+    padding-bottom:4px;
+  }
+  .masthead .title-group{display:flex;flex-direction:column;gap:3px;min-width:0;}
+  .masthead h1{
+    margin:0;
+    font-size:21px;
+    font-weight:700;
+    letter-spacing:-.01em;
+  }
+  .masthead .tag{
+    font-size:12.5px;
+    color:var(--muted);
+  }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:18px 20px;
+    min-width:0;
+  }
+  .card h2{
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:.07em;
+    color:var(--muted);
+    margin:0 0 14px;
+    font-weight:600;
+  }
+
+  .segmented{
+    display:inline-flex;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:3px;
+    gap:2px;
+  }
+  .segmented button{
+    border:none;
+    background:transparent;
+    padding:8px 16px;
+    font:inherit;
+    font-size:13px;
+    font-weight:600;
+    color:var(--muted);
+    border-radius:7px;
+    cursor:pointer;
+  }
+  .segmented button.active{
+    background:var(--accent);
+    color:var(--accent-ink);
+  }
+  .segmented button:focus-visible, button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+  }
+
+  .ref-list{font-size:13px;line-height:2;margin:0;padding-left:18px;color:var(--text);}
+  .ref-list a{color:var(--accent);text-decoration:none;}
+  .ref-list a:hover{text-decoration:underline;}
+  .hint{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.55;}
+
+  .field-label{
+    display:block;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--muted);
+    font-weight:600;
+    margin-bottom:5px;
+  }
+  .sw-grid{
+    display:grid;
+    grid-template-columns:1fr 160px;
+    gap:14px;
+    align-items:start;
+  }
+  @media (max-width:480px){ .sw-grid{grid-template-columns:1fr;} }
+  .sw-checkbox{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13.5px;
+    cursor:pointer;
+    margin-top:14px;
+  }
+  .sw-checkbox + .sw-checkbox{margin-top:9px;}
+  #swOptions .sw-checkbox:first-child{margin-top:0;}
+  .sw-checkbox input{width:auto;accent-color:var(--accent);cursor:pointer;}
+
+  .sw-prod-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:9px;}
+  .sw-prod-row .sw-checkbox{margin-top:0;}
+  .sw-prod-inline{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);}
+  .sw-prod-inline input.num-field{width:84px;padding:6px 8px;}
+  .sw-fixed{
+    padding:9px 10px;border:1px solid var(--border);border-radius:8px;
+    background:var(--bg);color:var(--muted);font-size:13.5px;min-width:0;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .sw-line{
+    display:grid;
+    grid-template-columns:1fr 130px;
+    gap:8px;
+    align-items:center;
+  }
+  .sw-line-head{
+    display:grid;
+    grid-template-columns:1fr 130px;
+    gap:8px;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--muted);
+    padding:0 0 2px;
+  }
+  @media (max-width:480px){
+    .sw-line{grid-template-columns:1fr 1fr;}
+    .sw-line-head{display:none;}
+  }
+
+  textarea, input[type=text], input[type=number], select{
+    width:100%;
+    padding:9px 10px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    font:inherit;
+    font-size:14px;
+    color:var(--text);
+    background:var(--bg);
+  }
+  textarea{min-height:60px;resize:vertical;font-family:var(--font-body);}
+
+  .lines{display:flex;flex-direction:column;gap:10px;}
+  .line{
+    display:grid;
+    grid-template-columns:1.6fr 1.4fr 84px 56px 28px;
+    gap:8px;
+    align-items:center;
+  }
+  @media (max-width:620px){
+    .line{grid-template-columns:1fr 1fr;grid-template-areas:"pos pos" "desc desc" "time unit" "rm rm";}
+    .line .pos-cell{grid-area:pos;}
+    .line .desc-cell{grid-area:desc;}
+    .line .time-cell{grid-area:time;}
+    .line .unit-cell{grid-area:unit;text-align:left !important;}
+    .line .rm-cell{grid-area:rm;justify-self:end;}
+  }
+  .line-head{
+    display:grid;
+    grid-template-columns:1.6fr 1.4fr 84px 56px 28px;
+    gap:8px;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--muted);
+    padding:0 0 2px;
+  }
+  @media (max-width:620px){ .line-head{display:none;} }
+
+  .num-field{
+    background:var(--highlight-bg);
+    border-color:var(--highlight-border);
+    font-family:var(--font-mono);
+    text-align:right;
+    font-variant-numeric:tabular-nums;
+  }
+  .unit-cell{font-size:12px;color:var(--muted);text-align:center;}
+  .rm-cell{text-align:center;}
+  .rm-btn{
+    border:none;background:transparent;color:var(--danger);
+    font-size:16px;cursor:pointer;line-height:1;padding:4px;border-radius:6px;
+  }
+  .rm-btn:hover{background:var(--bg);}
+
+  .row-actions{margin-top:12px;}
+  .btn{
+    font:inherit;
+    font-size:13px;
+    font-weight:600;
+    padding:10px 16px;
+    border-radius:9px;
+    border:1px solid var(--border);
+    background:var(--surface);
+    color:var(--text);
+    cursor:pointer;
+  }
+  .btn:hover{border-color:var(--accent);}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
+  .btn.ghost{
+    border:1px dashed var(--accent);
+    background:transparent;
+    color:var(--accent);
+  }
+  .actions{display:flex;flex-wrap:wrap;gap:10px;}
+
+  .results{display:none;}
+  .results.show{display:flex;flex-direction:column;gap:14px;}
+  .result-table{width:100%;border-collapse:collapse;min-width:480px;}
+  .result-scroll{overflow-x:auto;}
+  .result-table thead th{
+    text-align:left;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--muted);
+    padding:0 8px 8px;
+    border-bottom:1px solid var(--border);
+    white-space:nowrap;
+  }
+  .result-table thead th.num{text-align:right;}
+  .result-table tbody td{
+    padding:9px 8px;
+    border-bottom:1px solid var(--border);
+    font-size:13.5px;
+  }
+  .result-table tbody tr:last-child td{border-bottom:none;}
+  .result-table .num{
+    text-align:right;
+    font-family:var(--font-mono);
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+
+  .total-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    background:var(--accent);
+    color:var(--accent-ink);
+    border-radius:11px;
+    padding:14px 18px;
+  }
+  .total-row .label{font-size:12.5px;letter-spacing:.05em;opacity:.85;text-transform:uppercase;}
+  .total-row .value{font-size:23px;font-weight:700;font-family:var(--font-mono);font-variant-numeric:tabular-nums;}
+
+  .scope-echo{
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:9px;
+    padding:12px 14px;
+    font-size:13px;
+    line-height:1.6;
+    white-space:pre-wrap;
+  }
+
+  .copy-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .result-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;}
+  .result-head h2{margin:0;}
+  .type-pill{
+    font-size:12.5px;
+    color:var(--text);
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:999px;
+    padding:5px 12px;
+  }
+  .type-pill strong{color:var(--accent);font-weight:600;}
+  .copy-status{font-size:12px;color:var(--accent);min-height:16px;}
+
+  .footnote{text-align:center;font-size:11.5px;color:var(--muted);padding-top:4px;}
+
+  .tabs{align-self:flex-start;}
+  .view{display:flex;flex-direction:column;gap:14px;}
+
+  .rate-table{width:100%;border-collapse:collapse;}
+  .rate-table th{
+    text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;
+    color:var(--muted);font-weight:600;padding:0 6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;
+  }
+  .rate-table th.num{text-align:right;}
+  .rate-table td{padding:6px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  .rate-table tr:last-child td{border-bottom:none;}
+  .rate-table td.amt{width:120px;}
+  .rate-table td.rm{width:34px;text-align:center;}
+  .rate-scroll{overflow-x:auto;}
+  [hidden]{display:none !important;}
+  @media (max-width:480px){
+    .rate-table td.amt{width:96px;}
+    .rate-table td{padding:5px 3px;}
+    .rate-table input{padding:8px 7px;font-size:13px;}
+  }
+  .card-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px;margin-bottom:12px;}
+  .card-head h2{margin:0;}
+  .card-head .unit{font-size:12px;color:var(--muted);}
+  .save-bar{
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+    background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 18px;
+  }
+  .save-status{font-size:12.5px;color:var(--muted);}
+  .save-status.dirty{color:var(--danger);font-weight:600;}
+  .save-status.ok{color:var(--accent);}
+  .confirm-inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;flex-basis:100%;}
+  .confirm-inline input{padding:8px 10px;}
+  #ratesView.locked .rate-table input{background:transparent;border-color:transparent;color:var(--text);padding-left:2px;}
+  #ratesView.locked .rate-table input.num-field{background:transparent;}
+  #ratesView.locked #effInput{background:transparent;border-color:transparent;padding-left:2px;}
+  #ratesView.locked [data-add], #ratesView.locked .rate-table .rm{display:none;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .meta-grid{display:grid;grid-template-columns:1fr;gap:12px;}
+
+  @media (prefers-reduced-motion: no-preference){
+    .btn, .segmented button, .rm-btn{transition:background-color .12s ease, border-color .12s ease;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="masthead">
+    <div class="title-group">
+      <h1>Service Rate Calculator</h1>
+      <span class="tag">Kongsberg Maritime · Customer Service Quote · Rates <span id="effTag"></span></span>
+    </div>
+    <button type="button" class="btn" id="refreshBtn" title="Clear everything and start over">↻ Refresh</button>
+  </div>
+
+  <div class="segmented tabs" id="viewTabs" role="tablist" aria-label="View">
+    <button type="button" role="tab" data-view="calc" class="active" aria-selected="true">Calculator</button>
+    <button type="button" role="tab" data-view="rates" aria-selected="false">Rates</button>
+  </div>
+
+  <div class="view" id="calcView">
+
+  <div class="card">
+    <h2>Service Type</h2>
+    <div class="segmented" id="serviceTypeToggle" role="group" aria-label="Service type">
+      <button type="button" data-type="remote" class="active">Remote Support</button>
+      <button type="button" data-type="service">Onboard Support</button>
+    </div>
+    <div class="hint" id="typeNote"></div>
+  </div>
+
+  <div class="card">
+    <h2>Reference Rate Documents</h2>
+    <ul class="ref-list" id="refList"></ul>
+    <div class="hint" id="rateBasisHint"></div>
+  </div>
+
+  <div class="card">
+    <h2>Scope of Work</h2>
+    <textarea id="scope" placeholder="e.g., interface IO modification" aria-label="Scope of work"></textarea>
+  </div>
+
+  <div class="card">
+    <h2>Default Position</h2>
+    <span class="field-label">Applies to all Work Lines</span>
+    <select id="swDefaultPosition" aria-label="Default position for all Work Lines"></select>
+  </div>
+
+  <div class="card">
+    <h2>Software Package</h2>
+
+    <div id="swOptions"></div>
+
+    <div class="sw-prod-row">
+      <label class="sw-checkbox">
+        <input type="checkbox" id="swProdCheck"> Production hours (if software production in-house is required)
+      </label>
+      <span class="sw-prod-inline" id="swProdBox" hidden>
+        <input type="number" id="swProdHours" class="num-field" min="0" step="1" value="0" aria-label="Production hours">
+        <span>hours</span>
+      </span>
+    </div>
+    <div class="hint">Shown on the customer-facing quote as Position "Soft 80". Production hours are charged at the Onboard System Eng. NT rate.</div>
+  </div>
+
+  <div class="card">
+    <h2>Work Lines</h2>
+    <div class="line-head">
+      <span>Position</span><span>Description</span><span style="text-align:right">Time</span><span style="text-align:center">Unit</span><span></span>
+    </div>
+    <div class="lines" id="lineRows"></div>
+    <div class="row-actions">
+      <button type="button" class="btn ghost" id="addLineBtn">+ Add line</button>
+    </div>
+    <div class="hint">Before / After (travel) lines: enter a minimum of 4 hours.</div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn primary" id="calcBtn">Calculate total cost</button>
+    <button type="button" class="btn" id="resetBtn">Reset</button>
+  </div>
+
+  <div class="card results" id="resultsCard">
+    <div class="result-head">
+      <h2>Calculation Result</h2>
+      <span class="type-pill">Service type: <strong id="resultType">Remote Support</strong></span>
+    </div>
+    <div class="result-scroll">
+      <table class="result-table">
+        <thead>
+          <tr>
+            <th>Pos</th><th>Description</th><th>Unit</th>
+            <th class="num">Time</th><th class="num">Unit Rate</th><th class="num">Cost (USD)</th>
+          </tr>
+        </thead>
+        <tbody id="resultRows"></tbody>
+      </table>
+    </div>
+    <div class="total-row">
+      <span class="label">Total estimated cost</span>
+      <span class="value">$<span id="grandTotal">0.00</span></span>
+    </div>
+    <div>
+      <div class="hint" style="font-weight:600;color:var(--text);margin-bottom:6px;">Scope of work summary</div>
+      <div class="scope-echo" id="scopeEcho">No scope provided.</div>
+    </div>
+    <div class="copy-row">
+      <button type="button" class="btn" id="copyBtn">Copy summary</button>
+      <button type="button" class="btn" id="pdfBtn">Save as PDF</button>
+      <span class="copy-status" id="copyStatus"></span>
+    </div>
+  </div>
+
+  <div class="footnote">Figures aren't saved — calculate, then copy the summary or save a PDF before closing this page.</div>
+
+  </div>
+
+  <div class="view locked" id="ratesView" hidden>
+
+    <div class="save-bar">
+      <button type="button" class="btn primary" id="rateEditBtn" hidden>Edit rates</button>
+      <button type="button" class="btn primary" id="rateSaveBtn" hidden>Save for everyone</button>
+      <button type="button" class="btn" id="rateDiscardBtn" hidden>Undo my edits</button>
+      <button type="button" class="btn" id="rateLockBtn" hidden>Lock</button>
+      <span class="save-status" id="rateStatus"></span>
+      <form class="confirm-inline" id="pwForm" hidden>
+        <label for="pwInput">Password</label>
+        <input type="password" id="pwInput" autocomplete="current-password" inputmode="numeric" style="width:120px">
+        <button type="submit" class="btn primary">Unlock</button>
+        <button type="button" class="btn" id="pwCancel">Cancel</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Rate Sheet</h2>
+      <div class="meta-grid">
+        <div>
+          <span class="field-label">Valid for (shown on quotes)</span>
+          <input type="text" id="effInput" aria-label="Rate sheet validity">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Reference Documents</h2><span class="unit">Title and link</span></div>
+      <div class="rate-scroll"><table class="rate-table" id="refTable"></table></div>
+      <div class="row-actions"><button type="button" class="btn ghost" data-add="refs">+ Add document</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Remote Support Rates</h2><span class="unit">USD per hour</span></div>
+      <div class="rate-scroll"><table class="rate-table" id="remoteTable"></table></div>
+      <div class="row-actions"><button type="button" class="btn ghost" data-add="remote">+ Add rate</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Onboard Support Rates</h2><span class="unit">USD per hour · per day if the name has "(Day)"</span></div>
+      <div class="rate-scroll"><table class="rate-table" id="onboardTable"></table></div>
+      <div class="row-actions"><button type="button" class="btn ghost" data-add="onboard">+ Add rate</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Software Package Options</h2><span class="unit">USD flat fee</span></div>
+      <div class="rate-scroll"><table class="rate-table" id="swOptTable"></table></div>
+      <div class="row-actions"><button type="button" class="btn ghost" data-add="swOptions">+ Add option</button></div>
+    </div>
+
+    <div class="footnote" id="ratesFootnote">Rates are read-only. Choose <strong>Edit rates</strong> and enter the password to change them, then <strong>Save for everyone</strong> so every user gets the new rates.</div>
+  </div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+  // Default rate sheet (USD) — KM Korea Energy & Control Service Rates 2027 (V1.0)
+  // and KM Connected Remote Service Rates effective from 1 Jan 2027 (V1.0).
+  // Shared rates saved in Firebase win; otherwise rates.json beside this page; these values are the last fallback.
+  const DEFAULT_CONFIG = {
+    schema: 5,
+    effective: '2027 (V1.0)',
+    refs: [
+      { title: 'KM Connected Remote Service Rates 2027 (V1.0)', url: 'https://masterx.sharepoint.com/sites/konnect-kmgcs/SiteAssets/Forms/AllItems.aspx?id=%2Fsites%2Fkonnect%2Dkmgcs%2FSiteAssets%2FSitePages%2FKM%2DGlobal%2DService%2DRates%2FKM%20Connected%20Remote%20service%20rates%202027%20V1%2E0%2Epdf&parent=%2Fsites%2Fkonnect%2Dkmgcs%2FSiteAssets%2FSitePages%2FKM%2DGlobal%2DService%2DRates&share=cQpLCp9nkBqpTrASV549VkgmEgUDT5tM9T8pin2pmi9HpO5sHQ' },
+      { title: 'KM Korea E&C Rates, valid from 1 Jan 2027 (V1.0)', url: 'https://masterx.sharepoint.com/sites/konnect-kmgcs/SiteAssets/Forms/AllItems.aspx?id=%2Fsites%2Fkonnect%2Dkmgcs%2FSiteAssets%2FSitePages%2FKM%2DGlobal%2DService%2DRates%2FKM%20Korea%20E%26C%20rates%20valid%20from%201%20Jan%202027%20V1%2E0%2Epdf&parent=%2Fsites%2Fkonnect%2Dkmgcs%2FSiteAssets%2FSitePages%2FKM%2DGlobal%2DService%2DRates&share=cQrykiFN8eBsTa%2DTdapKo4FDEgUD1w%5FE2H27BjDCt2f1wJ4klw' }
+    ],
+    remote: [
+      { name: 'System Eng. - Remote Config (NT)', amount: 282 },
+      { name: 'System Eng. - Remote Config (OT)', amount: 364 },
+      { name: 'System Specialist - Remote Config (NT)', amount: 317 },
+      { name: 'System Specialist - Remote Config (OT)', amount: 412 }
+    ],
+    onboard: [
+      { name: 'Service Eng. - Inhouse/Onshore (NT)', amount: 215 },
+      { name: 'Service Eng. - Inhouse/Onshore (OT)', amount: 270 },
+      { name: 'System Eng. - Inhouse/Onshore (NT)', amount: 237 },
+      { name: 'System Eng. - Inhouse/Onshore (OT)', amount: 298 },
+      { name: 'Service Eng. - Accommodated (Day)', amount: 3229 },
+      { name: 'Service Eng. - Accommodated (OT)', amount: 309 },
+      { name: 'System Eng. - Accommodated (Day)', amount: 3566 },
+      { name: 'System Eng. - Accommodated (OT)', amount: 342 },
+      { name: 'Service Eng. - Travel', amount: 171 },
+      { name: 'System Eng. - Travel', amount: 188 }
+    ],
+    swOptions: [
+      { name: 'Serial Line — Known', amount: 1000 },
+      { name: 'Serial Line — Unknown', amount: 2000 },
+      { name: 'Serial Line — New', amount: 4000 },
+      { name: 'HW IO', amount: 1000 },
+      { name: 'Mimic', amount: 1000 },
+      { name: 'Mimic — New Page', amount: 3000 },
+      { name: 'Minor Logic', amount: 1000 },
+      { name: 'Major Logic — New Concept', amount: 3000 },
+      { name: 'Major Logic — Reference Available', amount: 1500 },
+      { name: 'Updates from Series', amount: 5000 }
+    ]
+  };
+
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  let config = clone(DEFAULT_CONFIG);
+  let savedConfig = clone(DEFAULT_CONFIG);
+  let RATES = { service: {}, remote: {} };
+
+  function rebuildRates(){
+    const toMap = (arr) => {
+      const m = {};
+      arr.forEach(r => { const n = (r.name || '').trim(); if (n) m[n] = Number(r.amount) || 0; });
+      return m;
+    };
+    RATES = { service: toMap(config.onboard), remote: toMap(config.remote) };
+  }
+  rebuildRates();
+
+  function validConfig(c){
+    const listOk = (a) => Array.isArray(a) && a.every(r => r && typeof r.name === 'string' && isFinite(Number(r.amount)));
+    return c && typeof c === 'object' && typeof c.effective === 'string'
+      && Array.isArray(c.refs) && listOk(c.remote) && listOk(c.onboard) && listOk(c.swOptions);
+  }
+
+  let serviceType = 'remote';
+  let lines = [];
+  let lineSeq = 0;
+  let swDefaultPosition = '';
+  let swLines = [];
+  let swLineSeq = 0;
+  let swPackage = {};   // option name -> checked
+  let swProdOn = false; // include in-house production hours
+
+  function unitLabel(pos){
+    return pos && pos.includes('(Day)') ? 'Days' : 'Hours';
+  }
+
+  function makeLine(){
+    lineSeq += 1;
+    const options = Object.keys(RATES[serviceType]);
+    const pos = options.includes(swDefaultPosition) ? swDefaultPosition : (options[0] || '');
+    return { id: lineSeq, pos: pos, desc: '', time: 0 };
+  }
+
+  function initLines(){
+    lines = [makeLine(), makeLine()];
+  }
+
+  // Software Package hours are always priced at the Onboard System Engineer NT rate.
+  const SW_RATE_NAME = 'System Eng. - Inhouse/Onshore (NT)';
+  function swRateEntry(){
+    const list = config.onboard.filter(r => (r.name || '').trim());
+    return list.find(r => r.name.trim() === SW_RATE_NAME)
+      || list.find(r => /system eng/i.test(r.name) && /\(NT\)/i.test(r.name))
+      || null;
+  }
+
+  function makeSwLine(){
+    swLineSeq += 1;
+    return { id: swLineSeq, position: swDefaultPosition, hours: 0 };
+  }
+
+  function initSwPackage(){
+    const options = Object.keys(RATES[serviceType]);
+    swDefaultPosition = options[0] || '';
+    swLineSeq = 0;
+    swLines = [makeSwLine()];
+    swPackage = {};
+    swProdOn = false;
+  }
+
+  function renderSwDefaultSelect(){
+    const select = document.getElementById('swDefaultPosition');
+    const options = Object.keys(RATES[serviceType]);
+    if (!options.includes(swDefaultPosition)) swDefaultPosition = options[0] || '';
+    select.innerHTML = '';
+    options.forEach(opt => {
+      const o = document.createElement('option');
+      o.value = opt; o.textContent = opt;
+      if (opt === swDefaultPosition) o.selected = true;
+      select.appendChild(o);
+    });
+    select.onchange = () => {
+      swDefaultPosition = select.value;
+      lines.forEach(line => { line.pos = swDefaultPosition; });
+      renderLines();
+    };
+  }
+
+  function renderSwLines(){
+    const inp = document.getElementById('swProdHours');
+    inp.value = swLines[0] ? swLines[0].hours : 0;
+  }
+
+  function renderSwFlags(){
+    const box = document.getElementById('swOptions');
+    box.innerHTML = '';
+    config.swOptions.forEach((opt, i) => {
+      if (!(opt.name || '').trim()) return;
+      const label = document.createElement('label');
+      label.className = 'sw-checkbox';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!swPackage[opt.name];
+      cb.addEventListener('change', () => { swPackage[opt.name] = cb.checked; });
+      label.appendChild(cb);
+      label.appendChild(document.createTextNode(` ${opt.name} (+$${fmtInt(opt.amount)})`));
+      box.appendChild(label);
+    });
+  }
+
+
+  function renderRateInfo(){
+    document.getElementById('effTag').textContent = config.effective || '—';
+    const list = document.getElementById('refList');
+    list.innerHTML = '';
+    config.refs.forEach(ref => {
+      const title = (ref.title || '').trim(); const url = (ref.url || '').trim();
+      if (!title && !url) return;
+      const li = document.createElement('li');
+      if (/^https:\/\//i.test(url)) {
+        const a = document.createElement('a');
+        a.href = url; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = title || url;
+        li.appendChild(a);
+      } else {
+        li.textContent = title;
+      }
+      list.appendChild(li);
+    });
+    document.getElementById('rateBasisHint').textContent = `Unit rates (USD) follow the ${config.effective || 'current'} rate sheets above. See the Rates tab.`;
+  }
+
+  function renderSwProd(){
+    document.getElementById('swProdCheck').checked = swProdOn;
+    document.getElementById('swProdBox').hidden = !swProdOn;
+  }
+
+  function renderSwPackage(){
+    renderSwDefaultSelect();
+    renderSwLines();
+    renderSwFlags();
+    renderSwProd();
+  }
+
+  const TYPE_NOTES = {
+    remote: 'Remote Configuration rates (safe job analysis, upgrades/modifications, issue resolution). Preparation, waiting/standby and after-work hours are charged at the same hourly rate.',
+    service: 'Accommodated = offshore, or quayside with accommodation and meals provided on board. Before / After travel lines: minimum 4 hours.'
+  };
+
+  function renderToggle(){
+    const note = document.getElementById('typeNote');
+    if (note) note.textContent = TYPE_NOTES[serviceType] || '';
+    document.querySelectorAll('#serviceTypeToggle button').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.type === serviceType);
+    });
+  }
+
+  function renderLines(){
+    const container = document.getElementById('lineRows');
+    container.innerHTML = '';
+    const options = Object.keys(RATES[serviceType]);
+
+    lines.forEach((line) => {
+      if (!options.includes(line.pos)) line.pos = options[0] || '';
+
+      const row = document.createElement('div');
+      row.className = 'line';
+
+      const posCell = document.createElement('div');
+      posCell.className = 'pos-cell';
+      const sel = document.createElement('select');
+      sel.setAttribute('aria-label', 'Position');
+      options.forEach(opt => {
+        const o = document.createElement('option');
+        o.value = opt; o.textContent = opt;
+        if (opt === line.pos) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', () => { line.pos = sel.value; renderLines(); });
+      posCell.appendChild(sel);
+      row.appendChild(posCell);
+
+      const descCell = document.createElement('div');
+      descCell.className = 'desc-cell';
+      const descInput = document.createElement('input');
+      descInput.type = 'text';
+      descInput.placeholder = 'e.g., Remote tuning';
+      descInput.setAttribute('aria-label', 'Description');
+      descInput.value = line.desc;
+      descInput.addEventListener('input', () => { line.desc = descInput.value; });
+      descCell.appendChild(descInput);
+      row.appendChild(descCell);
+
+      const timeCell = document.createElement('div');
+      timeCell.className = 'time-cell';
+      const timeInput = document.createElement('input');
+      timeInput.type = 'number';
+      timeInput.min = '0';
+      timeInput.step = '1';
+      timeInput.className = 'num-field';
+      timeInput.setAttribute('aria-label', 'Time');
+      timeInput.value = line.time;
+      timeInput.addEventListener('input', () => { line.time = parseFloat(timeInput.value) || 0; });
+      timeCell.appendChild(timeInput);
+      row.appendChild(timeCell);
+
+      const unitCell = document.createElement('div');
+      unitCell.className = 'unit-cell';
+      unitCell.textContent = unitLabel(line.pos);
+      row.appendChild(unitCell);
+
+      const rmCell = document.createElement('div');
+      rmCell.className = 'rm-cell';
+      if (lines.length > 1) {
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'rm-btn';
+        rmBtn.textContent = '✕';
+        rmBtn.title = 'Remove line';
+        rmBtn.setAttribute('aria-label', 'Remove line');
+        rmBtn.addEventListener('click', () => { lines = lines.filter(l => l.id !== line.id); renderLines(); });
+        rmCell.appendChild(rmBtn);
+      }
+      row.appendChild(rmCell);
+
+      container.appendChild(row);
+    });
+
+    document.getElementById('addLineBtn').disabled = lines.length >= 10;
+  }
+
+  function fmtInt(n){
+    return (Number(n) || 0).toLocaleString(undefined, {maximumFractionDigits:2});
+  }
+
+  function addResultRow(body, cells){
+    const tr = document.createElement('tr');
+    cells.forEach((v, i) => {
+      const td = document.createElement('td');
+      if (i >= 3) td.className = 'num';
+      td.textContent = v;
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  }
+
+  function fmt(n){
+    if (isNaN(n)) n = 0;
+    return n.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+  }
+
+  let lastSummaryText = '';
+  let lastResult = null;
+
+  function calculate(){
+    const rateTable = RATES[serviceType];
+    const resultBody = document.getElementById('resultRows');
+    resultBody.innerHTML = '';
+    let total = 0;
+    const plainRows = [];
+    const pdfRows = [];
+
+    const swEntry = swRateEntry();
+    (swProdOn ? swLines : []).forEach(line => {
+      const rate = swEntry ? (Number(swEntry.amount) || 0) : 0;
+      const hours = line.hours || 0;
+      if (hours <= 0) return;
+      const cost = rate * hours;
+      total += cost;
+
+      const descText = 'SW Production + Admin Hours + Documentation';
+      addResultRow(resultBody, ['Soft 80', descText, 'Hours', fmt(hours), fmt(rate), fmt(cost)]);
+
+      plainRows.push(`Soft 80 | ${descText} | Hours: ${fmt(hours)} x $${fmt(rate)} = $${fmt(cost)}`);
+      pdfRows.push({ pos: 'Soft 80', desc: 'SW Production + Admin Hours + Documentation', unit: 'Hours', time: fmt(hours), rate: fmt(rate), cost: fmt(cost) });
+    });
+
+    const chosenOpts = config.swOptions.filter(o => (o.name || '').trim() && swPackage[o.name]);
+    const swFlagCost = chosenOpts.reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
+
+    if (chosenOpts.length) {
+      total += swFlagCost;
+      const descText = chosenOpts.map(o => `${o.name} ($${fmtInt(o.amount)})`).join(' + ');
+      addResultRow(resultBody, ['Soft 80', descText, '—', '—', '—', fmt(swFlagCost)]);
+
+      plainRows.push(`Soft 80 | ${descText} = $${fmt(swFlagCost)}`);
+      pdfRows.push({ pos: 'Soft 80', desc: descText, unit: '—', time: '—', rate: '—', cost: fmt(swFlagCost) });
+    }
+
+    lines.forEach(line => {
+      const rate = rateTable[line.pos] || 0;
+      const time = line.time || 0;
+      const cost = rate * time;
+      total += cost;
+
+      addResultRow(resultBody, [line.pos, line.desc || '', unitLabel(line.pos), fmt(time), fmt(rate), fmt(cost)]);
+
+      plainRows.push(`${line.pos} | ${line.desc || '-'} | ${unitLabel(line.pos)}: ${fmt(time)} x $${fmt(rate)} = $${fmt(cost)}`);
+      pdfRows.push({ pos: line.pos, desc: line.desc || '', unit: unitLabel(line.pos), time: fmt(time), rate: fmt(rate), cost: fmt(cost) });
+    });
+
+    document.getElementById('grandTotal').textContent = fmt(total);
+
+    const scope = document.getElementById('scope').value.trim();
+    document.getElementById('scopeEcho').textContent = scope || 'No scope provided.';
+
+    document.getElementById('resultsCard').classList.add('show');
+    document.getElementById('resultsCard').scrollIntoView({behavior:'smooth', block:'nearest'});
+
+    const typeLabel = serviceType === 'remote' ? 'Remote Support' : 'Onboard Support';
+    document.getElementById('resultType').textContent = typeLabel;
+    lastSummaryText = [
+      `Service Rate Calculation — ${typeLabel}`,
+      '',
+      ...plainRows,
+      '',
+      `Total estimated cost: $${fmt(total)}`,
+      '',
+      'Scope of work:',
+      scope || 'No scope provided.'
+    ].join('\n');
+
+    lastResult = {
+      typeLabel: typeLabel,
+      rows: pdfRows,
+      total: fmt(total),
+      scope: scope || 'No scope provided.',
+      effective: config.effective || '',
+      date: new Date().toISOString().slice(0, 10)
+    };
+
+    document.getElementById('copyStatus').textContent = '';
+  }
+
+  // ---------- PDF export ----------
+
+  function el(tag, style, text){
+    const n = document.createElement(tag);
+    if (style) n.style.cssText = style;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function buildPrintSheet(r){
+    const ink = '#132226', muted = '#5C7178', line = '#DAE2E4', accent = '#0E6E75';
+    const sheet = el('div', `position:absolute;left:0;top:0;width:760px;padding:36px 40px;background:#FFFFFF;color:${ink};font-family:Inter,system-ui,-apple-system,'Segoe UI','Malgun Gothic','Apple SD Gothic Neo',sans-serif;font-size:13px;line-height:1.5;visibility:hidden;z-index:-1;box-sizing:border-box;`);
+    sheet.id = 'pdfSheet';
+
+    const head = el('div', `display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid ${accent};padding-bottom:12px;margin-bottom:18px;`);
+    const left = el('div');
+    left.appendChild(el('div', 'font-size:20px;font-weight:700;', 'Service Rate Quotation'));
+    left.appendChild(el('div', `font-size:12px;color:${muted};`, 'Kongsberg Maritime · Customer Service Quote'));
+    const right = el('div', `text-align:right;font-size:12px;color:${muted};`);
+    right.appendChild(el('div', '', `Date: ${r.date}`));
+    right.appendChild(el('div', '', `Service type: ${r.typeLabel}`));
+    head.appendChild(left); head.appendChild(right);
+    sheet.appendChild(head);
+
+    const table = el('table', 'width:100%;border-collapse:collapse;font-size:12px;');
+    const thead = el('thead');
+    const hr = el('tr');
+    [['Pos','left'],['Description','left'],['Unit','left'],['Time','right'],['Unit Rate','right'],['Cost (USD)','right']].forEach(([h, a]) => {
+      hr.appendChild(el('th', `text-align:${a};padding:7px 6px;border-bottom:1px solid ${line};color:${muted};font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:600;white-space:nowrap;`, h));
+    });
+    thead.appendChild(hr); table.appendChild(thead);
+    const tbody = el('tbody');
+    r.rows.forEach(row => {
+      const tr = el('tr');
+      [[row.pos,'left'],[row.desc,'left'],[row.unit,'left'],[row.time,'right'],[row.rate,'right'],[row.cost,'right']].forEach(([v, a]) => {
+        tr.appendChild(el('td', `text-align:${a};padding:8px 6px;border-bottom:1px solid ${line};vertical-align:top;${a === 'right' ? 'white-space:nowrap;font-variant-numeric:tabular-nums;' : ''}`, v));
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    sheet.appendChild(table);
+
+    const totalBox = el('div', `display:flex;justify-content:space-between;align-items:baseline;background:${accent};color:#FFFFFF;border-radius:8px;padding:12px 16px;margin-top:16px;`);
+    totalBox.appendChild(el('span', 'font-size:12px;letter-spacing:.05em;text-transform:uppercase;', 'Total estimated cost'));
+    totalBox.appendChild(el('span', 'font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;', `$${r.total}`));
+    sheet.appendChild(totalBox);
+
+    sheet.appendChild(el('div', 'font-weight:600;margin-top:20px;margin-bottom:6px;', 'Scope of work'));
+    sheet.appendChild(el('div', `border:1px solid ${line};border-radius:6px;padding:10px 12px;white-space:pre-wrap;`, r.scope));
+
+    sheet.appendChild(el('div', `margin-top:22px;font-size:10.5px;color:${muted};`, (r.typeLabel === 'Remote Support' ? `Rates per KM Connected Remote Service Rates, ${r.effective}. All amounts in USD.` : `Rates per KM Korea Energy & Control Service Rates, ${r.effective}. All amounts in USD.`)));
+    return sheet;
+  }
+
+  async function buildPdfBlob(){
+    if (!lastResult) return null;
+    const sheet = buildPrintSheet(lastResult);
+    document.body.appendChild(sheet);
+    try {
+      const canvas = await html2canvas(sheet, {
+        scale: 2,
+        backgroundColor: '#FFFFFF',
+        scrollX: 0,
+        scrollY: 0,
+        onclone: (doc) => { const n = doc.getElementById('pdfSheet'); if (n) n.style.visibility = 'visible'; }
+      });
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+      const pageW = 210, pageH = 297, margin = 10;
+      const imgW = pageW - margin * 2;
+      const pxPerMm = canvas.width / imgW;
+      const pagePx = Math.floor((pageH - margin * 2) * pxPerMm);
+      let y = 0, first = true;
+      while (y < canvas.height) {
+        const sliceH = Math.min(pagePx, canvas.height - y);
+        const c = document.createElement('canvas');
+        c.width = canvas.width; c.height = sliceH;
+        c.getContext('2d').drawImage(canvas, 0, y, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+        if (!first) pdf.addPage();
+        pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, imgW, sliceH / pxPerMm);
+        first = false;
+        y += sliceH;
+      }
+      return pdf.output('blob');
+    } finally {
+      sheet.remove();
+    }
+  }
+
+  document.getElementById('pdfBtn').addEventListener('click', async () => {
+    const status = document.getElementById('copyStatus');
+    if (!lastResult) return;
+    if (!window.html2canvas || !window.jspdf) { status.textContent = 'PDF tools are still loading. Try again in a moment.'; return; }
+    const btn = document.getElementById('pdfBtn');
+    btn.disabled = true;
+    status.textContent = 'Preparing PDF…';
+    try {
+      const blob = await buildPdfBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Service_Rate_Quote_${lastResult.date}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      status.textContent = 'PDF downloaded.';
+    } catch (err) {
+      status.textContent = 'The PDF couldn\'t be created. Try again.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('serviceTypeToggle').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-type]');
+    if (!btn) return;
+    serviceType = btn.dataset.type;
+    renderToggle();
+    initLines();
+    renderLines();
+    initSwPackage();
+    renderSwPackage();
+    document.getElementById('resultsCard').classList.remove('show');
+  });
+
+  document.getElementById('addLineBtn').addEventListener('click', () => {
+    if (lines.length >= 10) return;
+    lines.push(makeLine());
+    renderLines();
+  });
+
+  document.getElementById('calcBtn').addEventListener('click', calculate);
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    document.getElementById('scope').value = '';
+    initLines();
+    renderLines();
+    initSwPackage();
+    renderSwPackage();
+    document.getElementById('resultsCard').classList.remove('show');
+  });
+
+  document.getElementById('refreshBtn').addEventListener('click', () => {
+    serviceType = 'remote';
+    showView('calc');
+    renderToggle();
+    document.getElementById('scope').value = '';
+    initSwPackage();
+    renderSwPackage();
+    initLines();
+    renderLines();
+    lastSummaryText = '';
+    lastResult = null;
+    document.getElementById('copyStatus').textContent = '';
+    document.getElementById('resultsCard').classList.remove('show');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  document.getElementById('copyBtn').addEventListener('click', async () => {
+    const status = document.getElementById('copyStatus');
+    if (!lastSummaryText) return;
+    try{
+      await navigator.clipboard.writeText(lastSummaryText);
+      status.textContent = 'Copied to clipboard.';
+    }catch(err){
+      try{
+        const ta = document.createElement('textarea');
+        ta.value = lastSummaryText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        status.textContent = 'Copied to clipboard.';
+      }catch(e2){
+        status.textContent = 'Select the result above and copy manually.';
+      }
+    }
+  });
+
+  document.getElementById('swProdCheck').addEventListener('change', (e) => {
+    swProdOn = e.target.checked;
+    renderSwProd();
+    if (swProdOn) {
+      const inp = document.getElementById('swProdHours');
+      inp.focus(); inp.select();
+    }
+  });
+  document.getElementById('swProdHours').addEventListener('input', (e) => {
+    if (swLines[0]) swLines[0].hours = parseFloat(e.target.value) || 0;
+  });
+
+  // ---------- Tabs ----------
+  function showView(v){
+    document.getElementById('calcView').hidden = v !== 'calc';
+    document.getElementById('ratesView').hidden = v !== 'rates';
+    document.querySelectorAll('#viewTabs button').forEach(b => {
+      const on = b.dataset.view === v;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    if (v === 'rates') renderRateEditor();
+  }
+  document.getElementById('viewTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-view]');
+    if (b) showView(b.dataset.view);
+  });
+
+  // ---------- Rates editor ----------
+  const TABLES = {
+    remote: { el: 'remoteTable', cols: ['Position', 'Rate'] },
+    onboard: { el: 'onboardTable', cols: ['Position', 'Rate'] },
+    swOptions: { el: 'swOptTable', cols: ['Option', 'Amount'] }
+  };
+
+  function isDirty(){ return JSON.stringify(config) !== JSON.stringify(savedConfig); }
+
+  function setStatus(text, cls){
+    const st = document.getElementById('rateStatus');
+    st.textContent = text;
+    st.className = 'save-status' + (cls ? ' ' + cls : '');
+  }
+
+  function refreshStatus(){
+    const dirty = isDirty();
+    const editing = canEdit();
+    const pwOpen = !document.getElementById('pwForm').hidden;
+    document.getElementById('rateEditBtn').hidden = editing || pwOpen;
+    document.getElementById('rateSaveBtn').hidden = !editing;
+    document.getElementById('rateSaveBtn').disabled = !dirty;
+    document.getElementById('rateDiscardBtn').hidden = !editing;
+    document.getElementById('rateDiscardBtn').disabled = !dirty;
+    document.getElementById('rateLockBtn').hidden = !editing;
+    if (editing && dirty) setStatus(remoteNotice || 'Not saved yet — only you see these edits', 'dirty');
+    else if (editing && justSaved) setStatus('Saved. Everyone now sees these rates.', 'ok');
+    else if (editing) setStatus('Editing unlocked · ' + rateSource);
+    else setStatus(rateSource);
+  }
+
+  // Apply edited rates to the calculator without wiping what the user typed there.
+  function applyConfig(){
+    rebuildRates();
+    renderRateInfo();
+    renderSwPackage();
+    renderLines();
+    refreshStatus();
+  }
+
+  function cellInput(value, opts, onInput){
+    const inp = document.createElement('input');
+    inp.type = opts.number ? 'number' : 'text';
+    if (opts.number) { inp.min = '0'; inp.step = 'any'; inp.className = 'num-field'; }
+    inp.value = value;
+    inp.readOnly = !canEdit();
+    inp.setAttribute('aria-label', opts.label);
+    inp.addEventListener('input', () => { justSaved = false; onInput(inp.value); });
+    inp.addEventListener('change', applyConfig);
+    return inp;
+  }
+
+  function rmButton(onClick){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'rm-btn'; b.textContent = '✕';
+    b.title = 'Remove'; b.setAttribute('aria-label', 'Remove row');
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function renderListTable(key){
+    const t = TABLES[key];
+    const table = document.getElementById(t.el);
+    table.innerHTML = '';
+    const head = document.createElement('tr');
+    [t.cols[0], t.cols[1], ''].forEach((h, i) => {
+      const th = document.createElement('th');
+      th.textContent = h;
+      if (i === 1) th.className = 'num';
+      head.appendChild(th);
+    });
+    const thead = document.createElement('thead'); thead.appendChild(head); table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    config[key].forEach((row, i) => {
+      const tr = document.createElement('tr');
+      const td1 = document.createElement('td');
+      td1.appendChild(cellInput(row.name, { label: t.cols[0] }, v => { row.name = v; refreshStatus(); }));
+      const td2 = document.createElement('td'); td2.className = 'amt';
+      td2.appendChild(cellInput(row.amount, { number: true, label: t.cols[1] }, v => { row.amount = parseFloat(v) || 0; refreshStatus(); }));
+      const td3 = document.createElement('td'); td3.className = 'rm';
+      td3.appendChild(rmButton(() => { config[key].splice(i, 1); renderListTable(key); applyConfig(); }));
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+  }
+
+  function renderRefTable(){
+    const table = document.getElementById('refTable');
+    table.innerHTML = '';
+    const head = document.createElement('tr');
+    ['Title', 'Link (https://…)', ''].forEach(h => { const th = document.createElement('th'); th.textContent = h; head.appendChild(th); });
+    const thead = document.createElement('thead'); thead.appendChild(head); table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    config.refs.forEach((ref, i) => {
+      const tr = document.createElement('tr');
+      const td1 = document.createElement('td');
+      td1.appendChild(cellInput(ref.title, { label: 'Document title' }, v => { ref.title = v; refreshStatus(); }));
+      const td2 = document.createElement('td');
+      td2.appendChild(cellInput(ref.url, { label: 'Document link' }, v => { ref.url = v; refreshStatus(); }));
+      const td3 = document.createElement('td'); td3.className = 'rm';
+      td3.appendChild(rmButton(() => { config.refs.splice(i, 1); renderRefTable(); applyConfig(); }));
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+  }
+
+  function canEdit(){ return !!(fb && fb.auth.currentUser); }
+
+  function renderRateEditor(){
+    document.getElementById('ratesView').classList.toggle('locked', !canEdit());
+    document.getElementById('effInput').value = config.effective;
+    document.getElementById('effInput').readOnly = !canEdit();
+    renderRefTable();
+    Object.keys(TABLES).forEach(renderListTable);
+    refreshStatus();
+  }
+
+  document.getElementById('effInput').addEventListener('input', (e) => { config.effective = e.target.value; refreshStatus(); });
+  document.getElementById('effInput').addEventListener('change', applyConfig);
+
+  document.getElementById('ratesView').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-add]');
+    if (!b || !canEdit()) return;
+    const key = b.dataset.add;
+    if (key === 'refs') { config.refs.push({ title: '', url: '' }); renderRefTable(); }
+    else { config[key].push({ name: '', amount: 0 }); renderListTable(key); }
+    refreshStatus();
+    const table = b.closest('.card').querySelector('table');
+    const inputs = table.querySelectorAll('tbody tr:last-child input');
+    if (inputs[0]) inputs[0].focus();
+  });
+
+  document.getElementById('rateDiscardBtn').addEventListener('click', () => {
+    config = clone(savedConfig);
+    renderRateEditor();
+    applyConfig();
+  });
+
+
+
+  // =====================================================================
+  //  Shared rates (Firebase). Paste your Firebase web config below.
+  //  Until it is filled in, the page uses rates.json and cannot save.
+  // =====================================================================
+  const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyBrvRjPthSDQb5P_Bl1qkAuy0n1TLvFloo',
+    authDomain: 'service-rate-calculator.firebaseapp.com',
+    projectId: 'service-rate-calculator',
+    storageBucket: 'service-rate-calculator.firebasestorage.app',
+    messagingSenderId: '86955223295',
+    appId: '1:86955223295:web:40035bfcbecf3bcc85c4ca'
+  };
+  // The one editor account created in Firebase Authentication.
+  const EDITOR_EMAIL = 'rates-editor@example.com';
+  // Firebase needs passwords of 6+ characters, so the page adds this to what people type.
+  // The editor password itself is set in Firebase, not in this file:
+  // typing the short password signs in with the Firebase password <short password>-srcalc.
+  const PASSWORD_SUFFIX = '-srcalc';
+
+  let rateSource = 'Built-in rates (rates.json not loaded)';
+  let sharedLoaded = false;   // once shared rates arrive, rates.json is ignored
+  let remoteNotice = '';
+  let fb = null;
+
+  function useRates(data, source){
+    config = clone(data);
+    savedConfig = clone(data);
+    rateSource = source;
+    remoteNotice = '';
+    applyConfig();
+    if (!document.getElementById('ratesView').hidden) renderRateEditor();
+  }
+
+  async function loadSavedRates(){
+    try {
+      const res = await fetch('rates.json', { cache: 'no-store' });
+      if (sharedLoaded) return;
+      if (!res.ok) { refreshStatus(); return; }
+      const data = await res.json();
+      if (sharedLoaded) return;
+      if (!validConfig(data)) { rateSource = 'rates.json has an error — using built-in rates'; refreshStatus(); return; }
+      useRates(data, fb ? 'Loaded from rates.json (no shared rates saved yet)' : 'Loaded from rates.json');
+    } catch (e) { refreshStatus(); /* keep built-in defaults */ }
+  }
+
+  function fmtDate(d){
+    try { return d.toLocaleString(undefined, { year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }); }
+    catch (e) { return ''; }
+  }
+
+  let fbProblem = '';
+  function initFirebase(){
+    if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId) {
+      fbProblem = 'Editing isn\'t set up yet. Paste the Firebase settings into FIREBASE_CONFIG in index.html (README, step 1).';
+      return null;
+    }
+    if (!window.firebase) {
+      fbProblem = 'Couldn\'t load Firebase. Check the internet connection, or whether the company network blocks gstatic.com.';
+      return null;
+    }
+    try {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      const auth = firebase.auth();
+      auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
+      const db = firebase.firestore();
+      return { auth: auth, db: db, ref: db.collection('config').doc('rates') };
+    } catch (e) {
+      fbProblem = 'The Firebase settings in index.html look wrong. Copy them again from the Firebase console.';
+      return null;
+    }
+  }
+
+  function watchSharedRates(){
+    fb.auth.onAuthStateChanged(() => renderRateEditor());
+    fb.ref.onSnapshot((snap) => {
+      if (!snap.exists) { refreshStatus(); return; }
+      const d = snap.data() || {};
+      if (!validConfig(d.rates)) { rateSource = 'Shared rates have an error — using rates.json'; refreshStatus(); return; }
+      sharedLoaded = true;
+      const when = d.updatedAt && d.updatedAt.toDate ? fmtDate(d.updatedAt.toDate()) : '';
+      const source = 'Shared rates' + (when ? ` · last saved ${when}` : '');
+      if (isDirty() && !savingNow) {
+        // Keep this person's unsaved edits; "Undo my edits" loads the new shared rates.
+        savedConfig = clone(d.rates);
+        rateSource = source;
+        remoteNotice = 'Someone saved new rates. Undo my edits to load them.';
+        refreshStatus();
+        return;
+      }
+      useRates(d.rates, source);
+    }, () => {
+      rateSource = 'Couldn\'t reach the shared rates — using rates.json';
+      refreshStatus();
+    });
+  }
+
+  let savingNow = false;
+  let justSaved = false;
+  async function saveShared(){
+    ['remote', 'onboard', 'swOptions'].forEach(k => {
+      config[k] = config[k].filter(r => (r.name || '').trim()).map(r => ({ name: r.name.trim(), amount: Number(r.amount) || 0 }));
+    });
+    config.refs = config.refs.filter(r => (r.title || '').trim() || (r.url || '').trim());
+    const payload = clone(config);
+    delete payload.schema;
+    savingNow = true;
+    setStatus('Saving…');
+    try {
+      await fb.ref.set({ rates: payload, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      savedConfig = clone(config);
+      remoteNotice = '';
+      justSaved = true;
+      renderRateEditor();
+      applyConfig();
+    } catch (e) {
+      const code = (e && e.code) || '';
+      if (code.includes('permission-denied')) setStatus('This account can\'t save. Check the Firestore rules in the README.', 'dirty');
+      else setStatus('Couldn\'t save. Check the connection and try again.', 'dirty');
+    } finally {
+      savingNow = false;
+    }
+  }
+
+  function showPwForm(show){
+    document.getElementById('pwForm').hidden = !show;
+    if (show) { const i = document.getElementById('pwInput'); i.value = ''; i.focus(); }
+  }
+
+  document.getElementById('rateEditBtn').addEventListener('click', () => {
+    if (!fb) { setStatus(fbProblem, 'dirty'); return; }
+    showPwForm(true);
+    refreshStatus();
+  });
+
+  document.getElementById('rateSaveBtn').addEventListener('click', () => {
+    if (!canEdit() || !isDirty()) return;
+    saveShared();
+  });
+
+  document.getElementById('pwCancel').addEventListener('click', () => { showPwForm(false); refreshStatus(); });
+
+  document.getElementById('pwForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pw = document.getElementById('pwInput').value;
+    if (!pw) return;
+    setStatus('Checking password…');
+    try {
+      await fb.auth.signInWithEmailAndPassword(EDITOR_EMAIL, pw + PASSWORD_SUFFIX);
+      showPwForm(false);
+      renderRateEditor();
+    } catch (err) {
+      const code = (err && err.code) || '';
+      if (code.includes('too-many-requests')) setStatus('Too many wrong tries. Wait a few minutes and try again.', 'dirty');
+      else if (code.includes('network')) setStatus('Couldn\'t connect. Check the connection and try again.', 'dirty');
+      else setStatus('Wrong password.', 'dirty');
+      const i = document.getElementById('pwInput'); i.select();
+    }
+  });
+
+  document.getElementById('rateLockBtn').addEventListener('click', async () => {
+    const hadEdits = isDirty();
+    justSaved = false;
+    try { await fb.auth.signOut(); } catch (e) {}
+    if (hadEdits) { config = clone(savedConfig); applyConfig(); }
+    remoteNotice = '';
+    renderRateEditor();
+    if (hadEdits) setStatus('Locked. Unsaved edits were discarded.');
+  });
+
+  fb = initFirebase();
+  if (fb) watchSharedRates();
+
+  initLines();
+  renderToggle();
+  renderLines();
+  initSwPackage();
+  renderSwPackage();
+  renderRateInfo();
+  loadSavedRates();
+</script>
+</body>
+</html>

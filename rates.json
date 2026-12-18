@@ -1,0 +1,115 @@
+{
+  "effective": "2027 (V1.0)",
+  "refs": [
+    {
+      "title": "KM Connected Remote Service Rates 2027 (V1.0)",
+      "url": "https://masterx.sharepoint.com/sites/konnect-kmgcs/SiteAssets/Forms/AllItems.aspx?id=%2Fsites%2Fkonnect%2Dkmgcs%2FSiteAssets%2FSitePages%2FKM%2DGlobal%2DService%2DRates%2FKM%20Connected%20Remote%20service%20rates%202027%20V1%2E0%2Epdf&parent=%2Fsites%2Fkonnect%2Dkmgcs%2FSiteAssets%2FSitePages%2FKM%2DGlobal%2DService%2DRates&share=cQpLCp9nkBqpTrASV549VkgmEgUDT5tM9T8pin2pmi9HpO5sHQ"
+    },
+    {
+      "title": "KM Korea E&C Rates, valid from 1 Jan 2027 (V1.0)",
+      "url": "https://masterx.sharepoint.com/sites/konnect-kmgcs/SiteAssets/Forms/AllItems.aspx?id=%2Fsites%2Fkonnect%2Dkmgcs%2FSiteAssets%2FSitePages%2FKM%2DGlobal%2DService%2DRates%2FKM%20Korea%20E%26C%20rates%20valid%20from%201%20Jan%202027%20V1%2E0%2Epdf&parent=%2Fsites%2Fkonnect%2Dkmgcs%2FSiteAssets%2FSitePages%2FKM%2DGlobal%2DService%2DRates&share=cQrykiFN8eBsTa%2DTdapKo4FDEgUD1w%5FE2H27BjDCt2f1wJ4klw"
+    }
+  ],
+  "remote": [
+    {
+      "name": "System Eng. - Remote Config (NT)",
+      "amount": 282
+    },
+    {
+      "name": "System Eng. - Remote Config (OT)",
+      "amount": 364
+    },
+    {
+      "name": "System Specialist - Remote Config (NT)",
+      "amount": 317
+    },
+    {
+      "name": "System Specialist - Remote Config (OT)",
+      "amount": 412
+    }
+  ],
+  "onboard": [
+    {
+      "name": "Service Eng. - Inhouse/Onshore (NT)",
+      "amount": 215
+    },
+    {
+      "name": "Service Eng. - Inhouse/Onshore (OT)",
+      "amount": 270
+    },
+    {
+      "name": "System Eng. - Inhouse/Onshore (NT)",
+      "amount": 237
+    },
+    {
+      "name": "System Eng. - Inhouse/Onshore (OT)",
+      "amount": 298
+    },
+    {
+      "name": "Service Eng. - Accommodated (Day)",
+      "amount": 3229
+    },
+    {
+      "name": "Service Eng. - Accommodated (OT)",
+      "amount": 309
+    },
+    {
+      "name": "System Eng. - Accommodated (Day)",
+      "amount": 3566
+    },
+    {
+      "name": "System Eng. - Accommodated (OT)",
+      "amount": 342
+    },
+    {
+      "name": "Service Eng. - Travel",
+      "amount": 171
+    },
+    {
+      "name": "System Eng. - Travel",
+      "amount": 188
+    }
+  ],
+  "swOptions": [
+    {
+      "name": "Serial Line — Known",
+      "amount": 1000
+    },
+    {
+      "name": "Serial Line — Unknown",
+      "amount": 2000
+    },
+    {
+      "name": "Serial Line — New",
+      "amount": 4000
+    },
+    {
+      "name": "HW IO",
+      "amount": 1000
+    },
+    {
+      "name": "Mimic",
+      "amount": 1000
+    },
+    {
+      "name": "Mimic — New Page",
+      "amount": 3000
+    },
+    {
+      "name": "Minor Logic",
+      "amount": 1000
+    },
+    {
+      "name": "Major Logic — New Concept",
+      "amount": 3000
+    },
+    {
+      "name": "Major Logic — Reference Available",
+      "amount": 1500
+    },
+    {
+      "name": "Updates from Series",
+      "amount": 5000
+    }
+  ]
+}
